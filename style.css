@@ -40,6 +40,7 @@ body {
 }
 
 input,
+select,
 button {
   font: inherit;
 }
@@ -58,6 +59,15 @@ button {
   background: white;
 }
 
+/* 우선순위 선택 셀렉트 */
+.priority-select {
+  padding: 10px 10px;
+  border: 1px solid #aebfaf;
+  border-radius: 8px;
+  background: #f7faf5;
+  color: #283e31;
+}
+
 /* 추가 버튼 */
 .add-button {
   padding: 10px 18px;
@@ -65,11 +75,55 @@ button {
   border-radius: 8px;
   background: #396447;
   color: white;
+  white-space: nowrap;
+}
+
+/* 상태 필터 및 전체 초기화 툴바 */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-button {
+  padding: 6px 12px;
+  border: 1px solid #b9c9b7;
+  border-radius: 999px;
+  background: #f2f6ed;
+  color: #36523e;
+  font-size: 14px;
+}
+
+.filter-button.is-active {
+  border-color: #396447;
+  background: #396447;
+  color: #fffef7;
+  font-weight: bold;
+}
+
+/* 전체 초기화 버튼 (개별 삭제 버튼과 구분되는 경고 계열 스타일) */
+.reset-all-button {
+  padding: 6px 12px;
+  border: 1px solid #d49a94;
+  border-radius: 8px;
+  background: #fdf1ef;
+  color: #9e3229;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 /* 할 일 개수 표시 */
 #todoCount {
-  margin: 12px 0 20px;
+  margin: 12px 0 18px;
   color: #47644e;
   font-size: 14px;
 }
@@ -116,6 +170,33 @@ button {
   text-decoration: line-through;
 }
 
+/* 우선순위 배지 색상 (높음: 붉은색 계열, 보통: 노란색 계열, 낮음: 초록색 계열) */
+.priority-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.priority-high {
+  background: #fde5e2;
+  color: #a62b21;
+  border: 1px solid #efb5ae;
+}
+
+.priority-medium {
+  background: #fff4d2;
+  color: #8a6200;
+  border: 1px solid #ebd083;
+}
+
+.priority-low {
+  background: #e3f4e6;
+  color: #276738;
+  border: 1px solid #aed7b7;
+}
+
 /* 삭제 버튼 */
 .delete-button {
   padding: 6px 12px;
@@ -123,21 +204,23 @@ button {
   border-radius: 6px;
   background: #f2f6ed;
   color: #405d47;
+  white-space: nowrap;
 }
 
 /* 포커스 효과 */
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid #53835d;
   outline-offset: 2px;
 }
 
 /* 버튼 위에 표시하는 도움말 */
-button[data-help] {
+[data-help] {
   position: relative;
 }
 
-button[data-help]::after {
+[data-help]::after {
   content: attr(data-help);
   display: none;
   position: absolute;
@@ -160,13 +243,58 @@ button[data-help]::after {
 }
 
 /* Tab 키로 버튼을 선택했을 때 */
-button[data-help]:focus-visible::after {
+[data-help]:focus-visible::after {
   display: block;
 }
 
 /* 마우스를 버튼 위에 올렸을 때 */
 @media (hover: hover) {
-  button[data-help]:hover::after {
+  [data-help]:hover::after {
     display: block;
+  }
+}
+
+/* 모바일 반응형 레이아웃 */
+@media (max-width: 520px) {
+  body {
+    padding: 20px 10px;
+  }
+
+  .notebook {
+    padding: 24px 16px 36px;
+  }
+
+  #title {
+    font-size: 24px;
+  }
+
+  .input-row {
+    flex-wrap: wrap;
+  }
+
+  #todoInput {
+    flex: 1 1 100%;
+  }
+
+  .priority-select,
+  .add-button {
+    flex: 1;
+  }
+
+  .toolbar {
+    align-items: stretch;
+  }
+
+  .filter-bar {
+    width: 100%;
+  }
+
+  .filter-button {
+    flex: 1;
+    text-align: center;
+  }
+
+  .reset-all-button {
+    width: 100%;
   }
 }

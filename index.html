@@ -20,11 +20,55 @@
         placeholder="할 일을 입력하세요"
       >
 
+      <select
+        id="prioritySelect"
+        class="priority-select"
+        aria-label="우선순위"
+        data-help="할 일 우선순위 선택"
+      >
+        <option value="높음">높음</option>
+        <option value="보통" selected>보통</option>
+        <option value="낮음">낮음</option>
+      </select>
+
       <button
         type="button"
         class="add-button"
         data-help="입력한 할 일 추가"
       >추가</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="filter-bar" role="group" aria-label="완료 상태 필터">
+        <button
+          type="button"
+          class="filter-button is-active"
+          data-filter="all"
+          data-help="모든 할 일 보기"
+          aria-pressed="true"
+        >전체</button>
+        <button
+          type="button"
+          class="filter-button"
+          data-filter="active"
+          data-help="진행 중인 할 일만 보기"
+          aria-pressed="false"
+        >진행 중</button>
+        <button
+          type="button"
+          class="filter-button"
+          data-filter="completed"
+          data-help="완료된 할 일만 보기"
+          aria-pressed="false"
+        >완료</button>
+      </div>
+
+      <button
+        type="button"
+        id="resetAllButton"
+        class="reset-all-button"
+        data-help="모든 할 일 삭제 및 초기화"
+      >전체 초기화</button>
     </div>
 
     <p id="todoCount" aria-live="polite"></p>

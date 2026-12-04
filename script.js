@@ -1,46 +1,88 @@
-const STORAGE_KEY = "myTodoListData";
+const STORAGE_KEY = "myTodoListTodos";
+const INITIALIZED_KEY = "myTodoListInitialized";
+const VALID_PRIORITIES = ["높음", "보통", "낮음"];
 
+// DOM 요소 참조
 const todoList = document.getElementById("todoList");
 const todoCount = document.getElementById("todoCount");
 const todoInput = document.getElementById("todoInput");
+const prioritySelect = document.getElementById("prioritySelect");
 const addButton = document.querySelector(".add-button");
+const resetAllButton = document.getElementById("resetAllButton");
+const filterButtons = document.querySelectorAll(".filter-button");
 
+// 할 일 객체 배열과 현재 필터 상태 ("all" | "active" | "completed")
 let todos = [];
+let currentFilter = "all";
+
+// 우선순위가 올바른 값인지 확인하고, 없으면 기본값 "보통" 반환
+function normalizePriority(priority) {
+  return VALID_PRIORITIES.includes(priority) ? priority : "보통";
+}
+
+// 우선순위에 맞는 CSS 클래스명 반환
+function getPriorityClassName(priority) {
+  if (priority === "높음") {
+    return "priority-high";
+  }
+  if (priority === "낮음") {
+    return "priority-low";
+  }
+  return "priority-medium";
+}
 
 // 1. localStorage에 할 일 배열 저장
 function saveTodos() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+  localStorage.setItem(INITIALIZED_KEY, "true");
 }
 
-// 2. 초기 데이터 불러오기 (저장된 값이 없으면 HTML 기본 항목 사용)
+// 2. localStorage에서 할 일 데이터 복원
 function loadTodos() {
-  const savedData = localStorage.getItem(STORAGE_KEY);
+  const savedRaw = localStorage.getItem(STORAGE_KEY);
+  const wasInitialized = localStorage.getItem(INITIALIZED_KEY) === "true";
 
-  if (savedData === null) {
+  // 저장된 데이터가 없는 경우
+  if (savedRaw === null) {
+    // 이미 한 번 초기화한 적이 있다면 빈 배열 유지
+    if (wasInitialized) {
+      todos = [];
+      return;
+    }
+
+    // 최초 방문 시 HTML에 작성된 기본 항목을 객체 배열로 변환
     const initialItems = todoList.querySelectorAll("li");
-    todos = [];
-
-    initialItems.forEach((item, index) => {
-      todos.push({
-        id: Date.now() + index,
-        text: item.textContent.trim(),
-        completed: item.classList.contains("completed")
-      });
-    });
+    todos = Array.from(initialItems).map((item, index) => ({
+      id: Date.now() + index,
+      text: item.textContent.trim(),
+      completed: item.classList.contains("completed"),
+      priority: "보통"
+    }));
 
     saveTodos();
     return;
   }
 
+  // 저장된 JSON 문자열을 객체 배열로 복원
   try {
-    const parsed = JSON.parse(savedData);
-    todos = Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(savedRaw);
+    if (!Array.isArray(parsed)) {
+      todos = [];
+      return;
+    }
+
+    todos = parsed.map((item, index) => ({
+      id: item && item.id !== undefined ? item.id : Date.now() + index,
+      text: item && typeof item.text === "string" ? item.text : "",
+      completed: Boolean(item && item.completed),
+      priority: normalizePriority(item && item.priority)
+    }));
   } catch (error) {
     todos = [];
   }
 }
 
-// 3. 전체 개수와 완료 개수 표시
+// 3. 전체 할 일 개수와 완료된 할 일 개수 표시 (원본 todos 배열 기준)
 function updateCount() {
   const total = todos.length;
   const completed = todos.filter((todo) => todo.completed).length;
@@ -48,7 +90,27 @@ function updateCount() {
   todoCount.textContent = `전체 ${total}개 / 완료 ${completed}개`;
 }
 
-// 4. 한 개의 할 일 항목(li)에 완료/삭제 기능과 버튼 연결
+// 4. 현재 선택된 필터 버튼 스타일과 aria-pressed 갱신
+function updateFilterButtons() {
+  filterButtons.forEach((button) => {
+    const isSelected = button.dataset.filter === currentFilter;
+    button.classList.toggle("is-active", isSelected);
+    button.setAttribute("aria-pressed", String(isSelected));
+  });
+}
+
+// 5. 현재 필터 조건에 맞는 할 일 목록 반환 (원본 todos 배열은 변경하지 않음)
+function getFilteredTodos() {
+  if (currentFilter === "active") {
+    return todos.filter((todo) => !todo.completed);
+  }
+  if (currentFilter === "completed") {
+    return todos.filter((todo) => todo.completed);
+  }
+  return todos;
+}
+
+// 6. 한 개의 할 일 항목(li)에 완료 버튼, 우선순위 배지, 삭제 버튼 구성
 function setupTodo(item, todo) {
   if (todo.completed) {
     item.classList.add("completed");
@@ -56,7 +118,7 @@ function setupTodo(item, todo) {
     item.classList.remove("completed");
   }
 
-  // 완료 버튼 생성
+  // 완료 및 완료 취소 버튼
   const textButton = document.createElement("button");
   textButton.type = "button";
   textButton.classList.add("todo-text");
@@ -67,51 +129,60 @@ function setupTodo(item, todo) {
   label.textContent = todo.text;
   textButton.append(label);
 
-  // 완료 및 완료 취소 기능 (addEventListener 사용)
   textButton.addEventListener("click", () => {
-    todo.completed = !todo.completed;
+    todos = todos.map((target) =>
+      target.id === todo.id
+        ? { ...target, completed: !target.completed }
+        : target
+    );
     saveTodos();
     renderTodos();
   });
 
-  // 삭제 버튼 생성
+  // 우선순위 표시 배지
+  const priorityBadge = document.createElement("span");
+  const priorityValue = normalizePriority(todo.priority);
+  priorityBadge.classList.add("priority-badge", getPriorityClassName(priorityValue));
+  priorityBadge.textContent = priorityValue;
+
+  // 개별 삭제 버튼
   const deleteButton = document.createElement("button");
   deleteButton.type = "button";
   deleteButton.classList.add("delete-button");
   deleteButton.textContent = "삭제";
   deleteButton.dataset.help = "이 할 일 삭제";
-  deleteButton.setAttribute("aria-label", todo.text + " 삭제");
+  deleteButton.setAttribute("aria-label", `${todo.text} 삭제`);
 
-  // 할 일 삭제 기능 (addEventListener 사용)
   deleteButton.addEventListener("click", () => {
     todos = todos.filter((target) => target.id !== todo.id);
     saveTodos();
     renderTodos();
   });
 
-  // 기존 글자를 비운 뒤 두 버튼 추가
   item.textContent = "";
-  item.append(textButton, deleteButton);
+  item.append(textButton, priorityBadge, deleteButton);
 }
 
-// 5. todos 배열을 바탕으로 화면(#todoList) 출력
+// 7. 필터링된 할 일 배열을 화면(#todoList)에 출력
 function renderTodos() {
+  const visibleTodos = getFilteredTodos();
   todoList.textContent = "";
 
-  todos.forEach((todo) => {
+  visibleTodos.forEach((todo) => {
     const item = document.createElement("li");
     setupTodo(item, todo);
     todoList.append(item);
   });
 
+  updateFilterButtons();
   updateCount();
 }
 
-// 6. 입력한 할 일 추가
+// 8. 새 할 일 추가
 function addTodo() {
   const text = todoInput.value.trim();
+  const priority = normalizePriority(prioritySelect.value);
 
-  // 빈 입력 방지
   if (text === "") {
     alert("할 일을 입력하세요.");
     todoInput.focus();
@@ -121,19 +192,35 @@ function addTodo() {
   const newTodo = {
     id: Date.now() + Math.random(),
     text: text,
-    completed: false
+    completed: false,
+    priority: priority
   };
 
   todos.push(newTodo);
   saveTodos();
   renderTodos();
 
-  // 입력창 초기화
+  // 입력창 초기화 및 포커스 이동
   todoInput.value = "";
   todoInput.focus();
 }
 
-// 7. 이벤트 연결 및 초기 실행
+// 9. 전체 초기화 처리
+function resetAllTodos() {
+  const shouldReset = confirm("모든 할 일을 삭제하고 초기화하시겠습니까?");
+  if (!shouldReset) {
+    return;
+  }
+
+  todos = [];
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.setItem(INITIALIZED_KEY, "true");
+  currentFilter = "all";
+
+  renderTodos();
+}
+
+// 10. 이벤트 리스너 등록 및 초기 실행
 addButton.addEventListener("click", addTodo);
 
 todoInput.addEventListener("keydown", (event) => {
@@ -141,6 +228,15 @@ todoInput.addEventListener("keydown", (event) => {
     addTodo();
   }
 });
+
+filterButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    currentFilter = button.dataset.filter;
+    renderTodos();
+  });
+});
+
+resetAllButton.addEventListener("click", resetAllTodos);
 
 loadTodos();
 renderTodos();
